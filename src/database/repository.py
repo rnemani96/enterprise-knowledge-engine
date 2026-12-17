@@ -29,9 +29,9 @@ class DocumentRepository():
             logger.error(f"Failed to get document id")
             raise
 
-    def get_by_hash(self,document_hash,department_id):
+    def get_by_hash(self,document_hash,department):
         try:
-            document = (self.db.query(Document).filter(Document.file_hash == document_hash)).first()
+            document = (self.db.query(Document).filter(Document.file_hash == document_hash,Document.department == department)).first()
             return document
         except Exception as e:
             logger.exception(f"Failed to get document hash")
