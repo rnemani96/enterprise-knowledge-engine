@@ -6,13 +6,14 @@ from datetime import datetime
 
 class DocumentMetadata(BaseModel):
 
-    filename: str
+    file_name: str
     file_type: str
     document_id: str
     department: str
     version: int
     uploaded_by: str
     upload_timestamp: datetime
+    file_hash: str
 
 
 class DocumentContent(BaseModel):

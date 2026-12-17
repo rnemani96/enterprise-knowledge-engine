@@ -1,20 +1,44 @@
+
+# API and application
 fastapi
 uvicorn[standard]
 streamlit
-pydantic-settings
 python-multipart
+httpx
+
+# Configuration and validation
+pydantic
+pydantic-settings
 python-dotenv
+
+# Database and migrations
+sqlalchemy
+psycopg[binary]
+alembic
+
+# Document ingestion
 pymupdf
 python-docx
 pandas
 openpyxl
+
+# Vector database and retrieval
 qdrant-client
-sqlalchemy
-psycopg[binary]
-langgraph
+rank-bm25
+
+# LLM and agent orchestration
 langchain-core
 langchain-community
-rank-bm25
-httpx
+langgraph
+
+# Evaluation and observability
+ragas
+langfuse
+
+# Reliability and utilities
+tenacity
+
+# Testing and quality
 pytest
 pytest-cov
+ruff
