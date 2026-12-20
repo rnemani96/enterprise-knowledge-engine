@@ -1,3 +1,4 @@
+import uuid
 from pydantic import BaseModel
 from datetime import datetime
 
@@ -8,7 +9,7 @@ class DocumentMetadata(BaseModel):
 
     file_name: str
     file_type: str
-    document_id: str
+    document_id: uuid.UUID
     department: str
     version: int
     uploaded_by: str

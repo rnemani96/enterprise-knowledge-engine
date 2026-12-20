@@ -12,7 +12,7 @@ def test_document_columns():
 
     expected_columns = {
         "document_id",
-        "filename",
+        "file_name",
         "file_type",
         "department",
         "version",

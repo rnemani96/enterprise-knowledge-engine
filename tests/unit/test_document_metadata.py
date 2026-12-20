@@ -6,7 +6,7 @@ def test_valid_document_metadata():
     document = DocumentMetadata(
         file_name="HR_Policy.pdf",
         file_type=".pdf",
-        document_id="DOC101",
+        document_id="550e8400-e29b-41d4-a716-446655440000",
         department="HR",
         version=1,
         uploaded_by="Rajesh",

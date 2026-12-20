@@ -21,7 +21,7 @@ class MetadataExtractor:
         document_id= str(uuid4())
         version = 1
         upload_timestamp = datetime.now(timezone.utc)
-        fileHash = self.calculate_file_hash(file_path)
+        file_hash = self.calculate_file_hash(file_path)
 
         document_metadata = DocumentMetadata(
             file_name = file_name,
@@ -31,7 +31,7 @@ class MetadataExtractor:
             version = version,
             uploaded_by = uploaded_by,
             upload_timestamp =upload_timestamp,
-            file_hash = fileHash
+            file_hash = file_hash
 
         )
         logger.info(f"completed extracting metadata from {file_path}")

@@ -44,7 +44,11 @@ class IngestionService:
         elif file_type == ".docx":
                 document = self.document_loader.load_docx(file_path)
 
-        return{ "metadata":metadata ,"document":document}
+        #integrate PostgreSQL persistence
+        metadata_dict = metadata.model_dump()
+        saved_document = self.document_repository.create_document(metadata_dict)
+
+        return{ "metadata":metadata ,"document":document,"saved_document":saved_document }
 
 
 
