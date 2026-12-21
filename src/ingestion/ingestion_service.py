@@ -5,6 +5,7 @@ from src.database.repository import DocumentRepository
 from src.ingestion.document_loader import DocumentLoader
 from src.ingestion.metadata_extractor import MetadataExtractor
 from src.ingestion.validators import DocumentValidator
+from src.ingestion.chunker import DocumentChunker
 import logging
 
 logger = logging.getLogger(__name__)
@@ -15,6 +16,7 @@ class IngestionService:
         self.document_validator = DocumentValidator()
         self.metadata_extractor = MetadataExtractor()
         self.document_repository =DocumentRepository(db)
+        self.document_chunker = DocumentChunker()
 
     def ingest_document(self, file_path,department,uploaded_by):
 
@@ -46,9 +48,10 @@ class IngestionService:
 
         #integrate PostgreSQL persistence
         metadata_dict = metadata.model_dump()
+        chunks = self.document_chunker.split_documents(document)
         saved_document = self.document_repository.create_document(metadata_dict)
 
-        return{ "metadata":metadata ,"document":document,"saved_document":saved_document }
+        return{ "metadata":metadata ,"document":document,"saved_document":saved_document,"chunks":chunks }
 
 
 

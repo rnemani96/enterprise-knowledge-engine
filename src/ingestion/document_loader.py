@@ -5,7 +5,7 @@ converting it into a consistent structure that downstream components can process
 
 from pathlib import Path
 import docx
-import fitz
+import pymupdf
 import logging
 import pandas as pd
 from src.ingestion.models import  DocumentContent
@@ -45,7 +45,7 @@ class DocumentLoader:
 
         documents =[]
         try:
-            with fitz.open(file_path) as pdf:
+            with pymupdf.open(file_path) as pdf:
                 for pagenumber, page in enumerate(pdf,start =1):
                     content = page.get_text("text")
                     if not content.strip(): continue
