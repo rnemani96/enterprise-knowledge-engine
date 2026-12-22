@@ -2,8 +2,6 @@
 import pytest
 import pymupdf
 
-from pathlib import Path
-
 from src.database.session import SessionLocal
 from src.database.repository import DocumentRepository
 from src.ingestion.ingestion_service import IngestionService
@@ -11,7 +9,6 @@ from src.ingestion.ingestion_service import IngestionService
 
 @pytest.mark.integration
 def test_ingest_real_pdf(tmp_path):
-    # Create a unique temporary PDF
     pdf_path = tmp_path / "integration_test.pdf"
 
     pdf = pymupdf.open()
@@ -39,6 +36,9 @@ def test_ingest_real_pdf(tmp_path):
         content = result["document"]
         chunks = result["chunks"]
         saved_document = result["saved_document"]
+        saved_chunks = result["saved_chunks"]
+
+        repository = DocumentRepository(db)
 
         # Verify metadata
         assert metadata.file_name == pdf_path.name
@@ -54,19 +54,41 @@ def test_ingest_real_pdf(tmp_path):
         assert chunks
         assert all(chunk.content.strip() for chunk in chunks)
 
-        # Verify metadata preservation
+        # Verify chunk metadata
         for chunk in chunks:
             assert chunk.source == pdf_path.name
             assert chunk.page_number is not None
 
-        # Verify PostgreSQL persistence
-        repository = DocumentRepository(db)
+        # Verify saved chunks
+        assert saved_chunks
+        assert len(saved_chunks) == len(chunks)
+
+        for index, chunk in enumerate(saved_chunks):
+            assert chunk.document_id == saved_document.document_id
+            assert chunk.chunk_index == index
+            assert chunk.content.strip()
+
+        # Verify document persistence
         retrieved = repository.get_by_id(saved_document.document_id)
 
         assert retrieved is not None
         assert retrieved.file_name == pdf_path.name
         assert retrieved.file_hash == metadata.file_hash
         assert retrieved.department == "HR"
+
+        # Verify chunk retrieval from PostgreSQL
+        retrieved_chunks = repository.get_chunks_by_document_id(
+            saved_document.document_id
+        )
+
+        assert len(retrieved_chunks) == len(chunks)
+
+        indexes = [chunk.chunk_index for chunk in retrieved_chunks]
+        assert indexes == list(range(len(chunks)))
+
+        for original, retrieved_chunk in zip(chunks, retrieved_chunks):
+            assert original.content == retrieved_chunk.content
+            assert retrieved_chunk.document_id == saved_document.document_id
 
     finally:
         if saved_document is not None:

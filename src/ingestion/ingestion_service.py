@@ -50,8 +50,9 @@ class IngestionService:
         metadata_dict = metadata.model_dump()
         chunks = self.document_chunker.split_documents(document)
         saved_document = self.document_repository.create_document(metadata_dict)
+        saved_chunks = self.document_repository.create_chunks(saved_document.document_id,chunks)
 
-        return{ "metadata":metadata ,"document":document,"saved_document":saved_document,"chunks":chunks }
+        return{ "metadata":metadata ,"document":document,"saved_document":saved_document,"chunks":chunks,"saved_chunks":saved_chunks }
 
 
 

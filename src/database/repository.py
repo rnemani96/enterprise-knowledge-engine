@@ -1,5 +1,6 @@
 import logging
 from src.database.models import Document
+from src.database.models import DocumentChunk
 logger = logging.getLogger(__name__)
 
 """** is Python's dictionary unpacking operator."""
@@ -26,7 +27,7 @@ class DocumentRepository():
             document=(self.db.query(Document).filter(Document.document_id == document_id)).first()
             return document
         except Exception as e:
-            logger.error(f"Failed to get document id")
+            logger.exception(f"Failed to get document id")
             raise
 
     def get_by_hash(self,document_hash,department):
@@ -85,3 +86,49 @@ class DocumentRepository():
             logger.exception(f"Failed to delete document")
             raise
 
+    def create_chunks(self,document_id,chunks):
+        try:
+            document_chunk_list=[]
+            logger.info(f"Creating chunks for document {document_id}")
+            for index, chunk in enumerate(chunks):
+                document_chunk = DocumentChunk( document_id = document_id,
+                                                chunk_index = index,
+                                                content = chunk.content,
+                                                page_number =chunk.page_number,
+                                                row_number =chunk.row_number
+                                                )
+                document_chunk_list.append(document_chunk)
+                self.db.add(document_chunk)
+            self.db.commit()
+            return document_chunk_list
+        except Exception as e:
+            self.db.rollback()
+            logger.exception(f"Failed to create chunks")
+            raise
+
+
+    def get_chunks_by_document_id(self,document_id):
+        try:
+            logger.info(f"Getting chunks for document {document_id}")
+            chunks = (self.db.query(DocumentChunk).filter(DocumentChunk.document_id == document_id)).order_by(DocumentChunk.chunk_index).all()
+            return chunks
+        except Exception as e:
+            logger.exception(f"Failed to get document id")
+            raise
+
+    def delete_chunks_by_document_id(self,document_id):
+        try:
+            logger.info(f"Deleting chunks for document {document_id}")
+            chunks =((self.db.query(DocumentChunk).filter(DocumentChunk.document_id == document_id)).all())
+            if not chunks:
+                return False
+            else:
+                for chunk in chunks:
+                    self.db.delete(chunk)
+                self.db.commit()
+                logger.info(f"Deleted chunks for document {document_id}")
+                return True
+        except Exception as e:
+            self.db.rollback()
+            logger.exception(f"Failed to delete chunks")
+            raise
