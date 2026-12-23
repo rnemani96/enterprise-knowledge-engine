@@ -26,6 +26,11 @@ def test_ingest_real_pdf(tmp_path):
     try:
         service = IngestionService(db)
 
+        # Initialize Qdrant collection using the service's client
+        service.vector_indexing_service.qdrant_repository.create_collection(
+            "enterprise_documents"
+        )
+
         result = service.ingest_document(
             file_path=pdf_path,
             department="HR",
@@ -67,6 +72,9 @@ def test_ingest_real_pdf(tmp_path):
             assert chunk.document_id == saved_document.document_id
             assert chunk.chunk_index == index
             assert chunk.content.strip()
+
+        # Verify vector indexing status
+        assert result["vector_indexed"] is True
 
         # Verify document persistence
         retrieved = repository.get_by_id(saved_document.document_id)

@@ -9,7 +9,7 @@ logger = logging.getLogger(__name__)
 class QdrantRepository:
     def __init__(self):
         logger.info("QdrantRepository init")
-        self.client = QdrantClient("./qdrant_data")
+        self.client = QdrantClient(path="./qdrant_data")
 
     def create_collection(self, collection_name):
         logger.info("QdrantRepository create_collection started")
