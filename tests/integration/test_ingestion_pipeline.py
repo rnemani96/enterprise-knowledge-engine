@@ -2,6 +2,8 @@
 import pytest
 import pymupdf
 
+from qdrant_client import models
+
 from src.database.session import SessionLocal
 from src.database.repository import DocumentRepository
 from src.ingestion.ingestion_service import IngestionService
@@ -22,14 +24,20 @@ def test_ingest_real_pdf(tmp_path):
 
     db = SessionLocal()
     saved_document = None
+    service = None
 
     try:
         service = IngestionService(db)
 
-        # Initialize Qdrant collection using the service's client
-        service.vector_indexing_service.qdrant_repository.create_collection(
-            "enterprise_documents"
+        qdrant_repository = (
+            service.vector_indexing_service.qdrant_repository
         )
+        qdrant_client = qdrant_repository.client
+
+        collection_name = "enterprise_documents"
+
+        # Initialize Qdrant collection
+        qdrant_repository.create_collection(collection_name)
 
         result = service.ingest_document(
             file_path=pdf_path,
@@ -64,7 +72,7 @@ def test_ingest_real_pdf(tmp_path):
             assert chunk.source == pdf_path.name
             assert chunk.page_number is not None
 
-        # Verify saved chunks
+        # Verify PostgreSQL chunk persistence
         assert saved_chunks
         assert len(saved_chunks) == len(chunks)
 
@@ -76,8 +84,64 @@ def test_ingest_real_pdf(tmp_path):
         # Verify vector indexing status
         assert result["vector_indexed"] is True
 
+        # Verify Qdrant collection
+        assert qdrant_client.collection_exists(
+            collection_name=collection_name
+        )
+
+        # Filter vectors belonging to this document
+        document_filter = models.Filter(
+            must=[
+                models.FieldCondition(
+                    key="document_id",
+                    match=models.MatchValue(
+                        value=str(saved_document.document_id)
+                    ),
+                )
+            ]
+        )
+
+        # Verify stored vector count
+        vector_count = qdrant_client.count(
+            collection_name=collection_name,
+            count_filter=document_filter,
+            exact=True,
+        )
+
+        assert vector_count.count == len(saved_chunks)
+
+        # Retrieve stored vectors and payloads
+        points, next_page_offset = qdrant_client.scroll(
+            collection_name=collection_name,
+            scroll_filter=document_filter,
+            limit=len(saved_chunks),
+            with_payload=True,
+            with_vectors=False,
+        )
+
+        assert len(points) == len(saved_chunks)
+
+        # Verify each vector's payload
+        stored_contents = []
+
+        for point in points:
+            assert point.payload is not None
+            assert point.payload["document_id"] == str(
+                saved_document.document_id
+            )
+            assert point.payload["chunk_id"]
+            assert point.payload["content"].strip()
+
+            stored_contents.append(point.payload["content"])
+
+        expected_contents = [chunk.content for chunk in saved_chunks]
+
+        assert sorted(stored_contents) == sorted(expected_contents)
+
         # Verify document persistence
-        retrieved = repository.get_by_id(saved_document.document_id)
+        retrieved = repository.get_by_id(
+            saved_document.document_id
+        )
 
         assert retrieved is not None
         assert retrieved.file_name == pdf_path.name
@@ -94,13 +158,40 @@ def test_ingest_real_pdf(tmp_path):
         indexes = [chunk.chunk_index for chunk in retrieved_chunks]
         assert indexes == list(range(len(chunks)))
 
-        for original, retrieved_chunk in zip(chunks, retrieved_chunks):
+        for original, retrieved_chunk in zip(
+            chunks, retrieved_chunks
+        ):
             assert original.content == retrieved_chunk.content
-            assert retrieved_chunk.document_id == saved_document.document_id
+            assert (
+                retrieved_chunk.document_id
+                == saved_document.document_id
+            )
 
     finally:
         if saved_document is not None:
             repository = DocumentRepository(db)
+
+            # Remove test vectors from Qdrant
+            if service is not None:
+                service.vector_indexing_service.qdrant_repository.client.delete(
+                    collection_name="enterprise_documents",
+                    points_selector=models.FilterSelector(
+                        filter=models.Filter(
+                            must=[
+                                models.FieldCondition(
+                                    key="document_id",
+                                    match=models.MatchValue(
+                                        value=str(
+                                            saved_document.document_id
+                                        )
+                                    ),
+                                )
+                            ]
+                        )
+                    ),
+                )
+
+            # Remove test document and chunks from PostgreSQL
             repository.delete_document(saved_document.document_id)
 
         db.close()
