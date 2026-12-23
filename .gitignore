@@ -33,3 +33,6 @@ data/evaluation/
 # OS files
 .DS_Store
 Thumbs.db
+
+# Qdrant local storage
+qdrant_data/
